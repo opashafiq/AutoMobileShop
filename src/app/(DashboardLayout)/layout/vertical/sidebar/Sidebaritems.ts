@@ -33,6 +33,47 @@ import { uniqueId } from "lodash";
 
 const SidebarContent: MenuItem[] = [
   {
+    heading: "Transaction",
+    children: [
+      {
+        name: "Invoice",
+        icon: "solar:bill-list-linear",
+        id: uniqueId(),
+        url: "/react-tables/transaction/invoice",
+      },
+      {
+        name: "Layaway",
+        icon: "solar:hand-money-linear",
+        id: uniqueId(),
+        url: "/react-tables/transaction/layaway",
+      },
+      {
+        name: "Invoice Refund",
+        icon: "solar:undo-left-round-square-linear",
+        id: uniqueId(),
+        url: "/react-tables/transaction/invoice-refund",
+      },
+      {
+        name: "Collect Invoice Amount",
+        icon: "solar:banknote-2-linear",
+        id: uniqueId(),
+        url: "/react-tables/transaction/invoice-collect",
+      },
+      {
+        name: "Collect Layaway Amount",
+        icon: "solar:hand-money-linear",
+        id: uniqueId(),
+        url: "/react-tables/transaction/layaway-collect",
+      },
+      {
+        name: "Layaway Refund",
+        icon: "solar:undo-left-round-square-linear",
+        id: uniqueId(),
+        url: "/react-tables/transaction/layaway-refund",
+      },
+    ],
+  },
+  {
     heading: "Home",
     children: [
       {
@@ -192,47 +233,6 @@ const SidebarContent: MenuItem[] = [
       },
     ],
  },
-  {
-    heading: "Transaction",
-    children: [
-      {
-        name: "Invoice",
-        icon: "solar:bill-list-linear",
-        id: uniqueId(),
-        url: "/react-tables/transaction/invoice",
-      },
-      {
-        name: "Layaway",
-        icon: "solar:hand-money-linear",
-        id: uniqueId(),
-        url: "/react-tables/transaction/layaway",
-      },
-      {
-        name: "Invoice Refund",
-        icon: "solar:undo-left-round-square-linear",
-        id: uniqueId(),
-        url: "/react-tables/transaction/invoice-refund",
-      },
-      {
-        name: "Collect Invoice Amount",
-        icon: "solar:banknote-2-linear",
-        id: uniqueId(),
-        url: "/react-tables/transaction/invoice-collect",
-      },
-      {
-        name: "Collect Layaway Amount",
-        icon: "solar:hand-money-linear",
-        id: uniqueId(),
-        url: "/react-tables/transaction/layaway-collect",
-      },
-      {
-        name: "Layaway Refund",
-        icon: "solar:undo-left-round-square-linear",
-        id: uniqueId(),
-        url: "/react-tables/transaction/layaway-refund",
-      },
-    ],
-  },
   {
     heading: "Audit",
     children: [
