@@ -40,7 +40,7 @@ const formatDate = (value?: string): string => {
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return value
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`
 }
 
 const formatMoney = (n: number | null | undefined): string => {

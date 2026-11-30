@@ -9,7 +9,13 @@ import { Label } from '@/components/ui/label'
 import { Icon } from '@iconify/react'
 
 interface DateFieldProps {
-  label: string
+  /** Optional: when omitted the label and outer wrapper are skipped so the
+   *  control can be embedded in a form's own `<Field>` wrapper. */
+  label?: string
+  /** Optional date-fns display format. Defaults to `MM-dd-yyyy`. */
+  displayFormat?: string
+  /** Optional: render as a read-only picker (no calendar popup). */
+  disabled?: boolean
   value: string
   onChange: (value: string) => void
 }
@@ -28,41 +34,50 @@ function toISO(date: Date): string {
   return `${yyyy}-${mm}-${dd}`
 }
 
-export default function DateField({ label, value, onChange }: DateFieldProps) {
+export default function DateField({ label, displayFormat = 'MM-dd-yyyy', disabled = false, value, onChange }: DateFieldProps) {
   const [open, setOpen] = useState(false)
   const selected = value ? new Date(`${value}T00:00:00`) : undefined
+
+  const trigger = (
+    <Popover open={open && !disabled} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant='outline'
+          disabled={disabled}
+          className='h-10 w-full justify-start text-left font-normal text-ld border-ld'
+          aria-label={label || 'Pick a date'}>
+          {selected ? (
+            format(selected, displayFormat)
+          ) : disabled ? (
+            <span className='text-darklink'>—</span>
+          ) : (
+            <span className='text-darklink'>Pick a Date</span>
+          )}
+          <Icon icon='solar:calendar-linear' width={16} height={16} className='ml-auto shrink-0 opacity-60' />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className='w-auto p-0' align='start'>
+        <Calendar
+          mode='single'
+          selected={selected}
+          onSelect={(date) => {
+            onChange(date ? toISO(date) : '')
+            setOpen(false)
+          }}
+          initialFocus
+        />
+      </PopoverContent>
+    </Popover>
+  )
+
+  if (!label) return trigger
 
   return (
     <div className='min-w-[160px] max-w-[240px]'>
       <Label className='mb-1.5 block text-sm font-medium text-ld dark:text-darklink'>
         {label}
       </Label>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant='outline'
-            className='h-10 w-full justify-start text-left font-normal text-ld border-ld'
-            aria-label={label}>
-            {selected ? (
-              format(selected, 'MM-dd-yyyy')
-            ) : (
-              <span className='text-darklink'>Pick a Date</span>
-            )}
-            <Icon icon='solar:calendar-linear' width={16} height={16} className='ml-auto shrink-0 opacity-60' />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className='w-auto p-0' align='start'>
-          <Calendar
-            mode='single'
-            selected={selected}
-            onSelect={(date) => {
-              onChange(date ? toISO(date) : '')
-              setOpen(false)
-            }}
-            initialFocus
-          />
-        </PopoverContent>
-      </Popover>
+      {trigger}
     </div>
   )
 }

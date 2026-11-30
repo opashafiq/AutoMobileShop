@@ -1,31 +1,13 @@
 "use client"
 
-import { motion, useInView, Variants } from 'framer-motion';
-import { useRef } from 'react';
 import type { ReactNode } from 'react';
 
-// ====== Motion Variants ======
+/* Animation removed on purpose: these components previously wrapped rows in
+   framer-motion (staggered fade/slide on every table under Transaction,
+   Master Data and Report). They now render plain table elements while
+   keeping the same props/API so no call site needs to change. */
 
-const wrapperVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.98 },
-  show: { opacity: 1, scale: 1 },
-};
-
-const tableBodyVariants: Variants = {
-  hidden: {},
-  show: {
-    transition: {
-      staggerChildren: 0.25,
-    },
-  },
-};
-
-const tableRowVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
-// ====== Animated Table Wrapper ======
+// ====== Table Wrapper ======
 
 interface AnimatedTableWrapperProps {
   children: ReactNode;
@@ -34,19 +16,13 @@ interface AnimatedTableWrapperProps {
 
 const AnimatedTableWrapper = ({ children, className }: AnimatedTableWrapperProps) => {
   return (
-    <motion.div
-      variants={wrapperVariants}
-      initial="hidden"
-      animate="show"
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-      className={className}
-    >
+    <div className={className}>
       {children}
-    </motion.div>
+    </div>
   );
 };
 
-// ====== Animated Table Body ======
+// ====== Table Body ======
 
 interface AnimatedTableBodyProps {
   children: ReactNode;
@@ -55,18 +31,13 @@ interface AnimatedTableBodyProps {
 
 const AnimatedTableBody = ({ children, className }: AnimatedTableBodyProps) => {
   return (
-    <motion.tbody
-      variants={tableBodyVariants}
-      initial="hidden"
-      animate="show"
-      className={className}
-    >
+    <tbody className={className}>
       {children}
-    </motion.tbody>
+    </tbody>
   );
 };
 
-// ====== Animated Table Row ======
+// ====== Table Row ======
 
 interface AnimatedTableRowProps {
   children: ReactNode;
@@ -74,28 +45,11 @@ interface AnimatedTableRowProps {
   index: number;
 }
 
-const AnimatedTableRow = ({ children, className, index }: AnimatedTableRowProps) => {
-  const ref = useRef(null);
-  const isInView = useInView(ref, {
-    once: true,
-    margin: '0px 0px -10% 0px', // Trigger slightly before fully in view
-  });
-
+const AnimatedTableRow = ({ children, className }: AnimatedTableRowProps) => {
   return (
-    <motion.tr
-      ref={ref}
-      variants={tableRowVariants}
-      initial="hidden"
-      animate={isInView ? 'visible' : 'hidden'}
-      transition={{
-        duration: 0.5,
-        ease: 'easeOut',
-        delay: index * 0.25,
-      }}
-      className={className}
-    >
+    <tr className={className}>
       {children}
-    </motion.tr>
+    </tr>
   );
 };
 

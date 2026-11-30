@@ -50,6 +50,7 @@ import {
 } from '@/app/components/animatedComponents/AnimatedTable'
 import ColumnFilterInput from '@/app/components/react-tables/shared/ColumnFilterInput'
 import { applyColumnFilters, type ColumnFilterValue } from '@/app/components/react-tables/shared/columnFilterUtils'
+import { dateSortingFn } from '@/app/components/react-tables/shared/sortingFns'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Label } from '@/components/ui/label'
@@ -61,7 +62,7 @@ const formatDate = (value?: string): string => {
   const d = new Date(value)
   if (Number.isNaN(d.getTime())) return value
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`
 }
 
 const formatMoney = (n: number | null | undefined): string => {
@@ -197,34 +198,35 @@ export default function LayawayCollectDatatable() {
         enableSorting: false,
         size: 40,
       }),
-      columnHelper.display({
+      columnHelper.accessor((row) => row.layawayMasterDto.tbim_InvoiceIdRad, {
         id: 'transactionId',
         header: 'Transaction ID',
         cell: ({ row }) => (
           <span className='font-semibold text-primary'>{row.original.layawayMasterDto.tbim_InvoiceIdRad || '-'}</span>
         ),
       }),
-      columnHelper.display({
+      columnHelper.accessor((row) => row.layawayMasterDto.tbim_Name, {
         id: 'customerName',
         header: 'Customer Name',
         cell: ({ row }) => <p className='text-sm'>{row.original.layawayMasterDto.tbim_Name || '-'}</p>,
       }),
-      columnHelper.display({
+      columnHelper.accessor((row) => row.layawayMasterDto.tbim_InvDate, {
         id: 'invoiceDate',
         header: 'Date',
+        sortingFn: dateSortingFn,
         cell: ({ row }) => <p className='text-sm'>{formatDate(row.original.layawayMasterDto.tbim_InvDate)}</p>,
       }),
-      columnHelper.display({
+      columnHelper.accessor((row) => row.layawayMasterDto.tbim_Total, {
         id: 'totalAmount',
         header: 'Total Amount',
         cell: ({ row }) => <p className='text-sm font-semibold'>${formatMoney(row.original.layawayMasterDto.tbim_Total)}</p>,
       }),
-      columnHelper.display({
+      columnHelper.accessor((row) => row.layawayMasterDto.tbim_Phone, {
         id: 'phone',
         header: 'Phone No',
         cell: ({ row }) => <p className='text-sm'>{row.original.layawayMasterDto.tbim_Phone || '-'}</p>,
       }),
-      columnHelper.display({
+      columnHelper.accessor((row) => row.layawayMasterDto.paymentMethodName || PAY_LABEL[row.layawayMasterDto.tbim_PayInfo] || '', {
         id: 'paymentType',
         header: 'Payment Type',
         cell: ({ row }) => (
@@ -235,12 +237,12 @@ export default function LayawayCollectDatatable() {
           </p>
         ),
       }),
-      columnHelper.display({
+      columnHelper.accessor((row) => row.layawayMasterDto.tbim_PaidAmt, {
         id: 'paidAmount',
         header: 'Paid Amount',
         cell: ({ row }) => <p className='text-sm'>${formatMoney(row.original.layawayMasterDto.tbim_PaidAmt)}</p>,
       }),
-      columnHelper.display({
+      columnHelper.accessor((row) => row.layawayMasterDto.pendingAmount, {
         id: 'pendingAmount',
         header: 'Pending Amount',
         cell: ({ row }) => <p className='text-sm font-semibold text-warning'>${formatMoney(row.original.layawayMasterDto.pendingAmount)}</p>,

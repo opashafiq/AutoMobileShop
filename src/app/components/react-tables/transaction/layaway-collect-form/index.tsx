@@ -8,6 +8,7 @@ import { toast, ToastContainer } from 'react-toastify'
 
 import { getApiUrl, getFetcher, postFetcher } from '@/app/api/globalFetcher'
 import { getLocalISO } from '@/lib/time'
+import DateField from '@/app/components/react-tables/shared/DateField'
 import {
   type LayawayMasterDto,
   type LayawayDetailsDto,
@@ -69,7 +70,7 @@ function formatShortDate(iso?: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`
 }
 
 function toDateInput(iso?: string): string {
@@ -566,10 +567,9 @@ export default function LayawayCollectForm({ layawayId }: LayawayCollectFormProp
               />
             </Field>
             <Field label='Date'>
-              <Input
-                type='date'
+              <DateField
                 value={toDateInput(draftPayment.tbip_Date)}
-                onChange={(e) => setDraftPayment((p) => ({ ...p, tbip_Date: fromDateInput(e.target.value) }))}
+                onChange={(v) => setDraftPayment((p) => ({ ...p, tbip_Date: fromDateInput(v) }))}
               />
             </Field>
             <div className='flex justify-end gap-2 pt-2'>

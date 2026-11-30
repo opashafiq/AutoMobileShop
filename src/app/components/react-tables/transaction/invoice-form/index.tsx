@@ -9,6 +9,7 @@ import { toast, ToastContainer } from 'react-toastify'
 import { getApiUrl, getFetcher, postFetcher } from '@/app/api/globalFetcher'
 import { getUserName } from '@/app/api/auth'
 import { getLocalISO } from '@/lib/time'
+import DateField from '@/app/components/react-tables/shared/DateField'
 import {
   type InvoiceMasterDto,
   type InvoiceDetailsDto,
@@ -727,10 +728,9 @@ export default function InvoiceForm({ mode, invoiceId, reorderId }: InvoiceFormP
                   />
                 </Field>
                 <Field label='Date'>
-                  <Input
-                    type='date'
+                  <DateField
                     value={toDateInput(master.tbim_InvDate)}
-                    onChange={(e) => setMasterField('tbim_InvDate', fromDateInput(e.target.value))}
+                    onChange={(v) => setMasterField('tbim_InvDate', fromDateInput(v))}
                   />
                 </Field>
                 <Field label='Customer Name' required>
@@ -1276,10 +1276,9 @@ export default function InvoiceForm({ mode, invoiceId, reorderId }: InvoiceFormP
               />
             </Field>
             <Field label='Date'>
-              <Input
-                type='date'
+              <DateField
                 value={toDateInput(draftPayment.tbip_Date)}
-                onChange={(e) => setDraftPayment((p) => ({ ...p, tbip_Date: fromDateInput(e.target.value) }))}
+                onChange={(v) => setDraftPayment((p) => ({ ...p, tbip_Date: fromDateInput(v) }))}
               />
             </Field>
             <div className='flex justify-end gap-2 pt-2'>
@@ -1362,7 +1361,7 @@ function formatShortDate(iso?: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`
 }
 
 // Helper to gate the edit loading spinner until hydration completes.
