@@ -1362,3 +1362,49 @@ const SidebarContent: MenuItem[] = [
 ];
 
 export default SidebarContent;
+
+/**
+ * Role-based menu access.
+ *
+ * - Admin:        every menu group and item is visible.
+ * - Employee:     only the groups/items listed below are visible:
+ *     * Home        -> Sales Analytics
+ *     * Master Data -> Company Info, Tax ID, Distributors, Departments,
+ *                      Item Master, Trash Items
+ *     * Transaction -> all items
+ *
+ * Any other (unknown) role falls back to the restricted Employee view.
+ * 'all' keeps every child item of that group.
+ */
+const EMPLOYEE_MENU: Partial<Record<string, string[] | "all">> = {
+  Home: "all",
+  Transaction: "all",
+  "Master Data": [
+    "Company Info",
+    "Tax ID",
+    "Distributors",
+    "Departments",
+    "Item Master",
+    "Trash Items",
+  ],
+};
+
+export const filterSidebarByRoles = (roles: string[]): MenuItem[] => {
+  if (roles.some((role) => role.toLowerCase() === "admin")) {
+    return SidebarContent;
+  }
+
+  return SidebarContent.flatMap((group) => {
+    const allowed = EMPLOYEE_MENU[group.heading ?? ""];
+    if (!allowed) return [];
+
+    const children =
+      allowed === "all"
+        ? group.children ?? []
+        : (group.children ?? []).filter((child) =>
+            allowed.includes(child.name ?? ""),
+          );
+
+    return children.length > 0 ? [{ ...group, children }] : [];
+  });
+};

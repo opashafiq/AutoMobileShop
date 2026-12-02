@@ -1,13 +1,14 @@
 'use client'
 
 import React, { useContext } from 'react'
-import SidebarData from './Sidebaritems'
+import { filterSidebarByRoles } from './Sidebaritems'
 import NavItems from './NavItems'
 import NavCollapse from './NavCollapse'
 import SimpleBar from 'simplebar-react'
 import FullLogo from '../../shared/logo/FullLogo'
 import { Icon } from '@iconify/react'
 import { CustomizerContext } from '@/app/context/CustomizerContext'
+import { useUser } from '@/app/context/UserContext'
 import {
   Sidebar,
   SidebarContent,
@@ -20,6 +21,10 @@ import {
 
 const SidebarLayout = () => {
   const { isCollapse, activeDir } = useContext(CustomizerContext)
+  const { user } = useUser()
+
+  // Admins see the full menu; every other role sees the restricted view.
+  const sidebarData = filterSidebarByRoles(user?.roles ?? [])
   return (
     <>
       <div className='flex'>
@@ -40,7 +45,7 @@ const SidebarLayout = () => {
             <SidebarContent
               className={`${isCollapse === 'full-sidebar' ? 'px-6' : 'px-4'}`}>
               <SidebarGroup className='sidebar-nav p-0'>
-                {SidebarData.map((item, index) => (
+                {sidebarData.map((item, index) => (
                   <React.Fragment key={index}>
                     <SidebarGroupLabel className='px-0 caption'>
                       <h5 className='text-link font-bold text-xs dark:text-darklink '>
