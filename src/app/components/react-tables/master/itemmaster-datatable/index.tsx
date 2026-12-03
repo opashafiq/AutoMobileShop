@@ -51,7 +51,7 @@ import { toast, ToastContainer } from 'react-toastify'
 import { CustomizerContext } from '@/app/context/CustomizerContext'
 import useSWR, { mutate } from 'swr'
 import { getApiUrl, getFetcher, postFetcher, putFetcher, deleteFetcher } from '@/app/api/globalFetcher'
-import { getUserName } from '@/app/api/auth'
+import { getUserName, getUserSession } from '@/app/api/auth'
 import { getLocalISO } from '@/lib/time'
 import ColumnFilterInput from '@/app/components/react-tables/shared/ColumnFilterInput'
 import { applyColumnFilters, ColumnFilterValue, FilterType } from '@/app/components/react-tables/shared/columnFilterUtils'
@@ -59,6 +59,12 @@ import ItemBulkImportModal from '@/app/components/react-tables/master/itemmaster
 
 function ItemMasterTable({ enableColumnFilters = true }: { enableColumnFilters?: boolean }) {
   const { activeMode } = useContext(CustomizerContext)
+
+  // Admin role check — Import/Download are restricted to admins.
+  const userSession = getUserSession()
+  const isAdmin = userSession?.roles?.some(
+    (role: string) => role.toLowerCase() === 'admin'
+  ) ?? false
 
   const [itemData, setItemData] = useState<ItemMasterType[]>([])
 
@@ -655,9 +661,11 @@ function ItemMasterTable({ enableColumnFilters = true }: { enableColumnFilters?:
                 <DropdownMenuCheckboxItem checked disabled className='text-gray-400 capitalize'>actions</DropdownMenuCheckboxItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant='ghostprimary' onClick={handleExportCSV} shape='pill' aria-label='Download CSV'>
-              <Icon icon='solar:download-minimalistic-line-duotone' width={18} height={18} />
-            </Button>
+            {isAdmin && (
+              <Button variant='ghostprimary' onClick={handleExportCSV} shape='pill' aria-label='Download CSV'>
+                <Icon icon='solar:download-minimalistic-line-duotone' width={18} height={18} />
+              </Button>
+            )}
             {table.getSelectedRowModel().rows.length > 0 && (
               <Button variant='error' onClick={handleBulkDelete}>
                 <Icon icon='solar:trash-bin-2-outline' width={18} height={18} />
@@ -672,10 +680,12 @@ function ItemMasterTable({ enableColumnFilters = true }: { enableColumnFilters?:
             <Button variant='lightprimary' shape='pill' onClick={openCreateDialog} aria-label='Create Item'>
               Create Item
             </Button>
-            <Button variant='lightprimary' shape='pill' onClick={() => setImportModalOpen(true)} aria-label='Import from Excel'>
-              <Icon icon='solar:upload-minimalistic-line-duotone' width={18} height={18} className='me-1' />
-              Import
-            </Button>
+            {isAdmin && (
+              <Button variant='lightprimary' shape='pill' onClick={() => setImportModalOpen(true)} aria-label='Import from Excel'>
+                <Icon icon='solar:upload-minimalistic-line-duotone' width={18} height={18} className='me-1' />
+                Import
+              </Button>
+            )}
           </div>
         </div>
 

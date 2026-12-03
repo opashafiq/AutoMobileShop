@@ -1371,14 +1371,20 @@ export default SidebarContent;
  *     * Home        -> Sales Analytics
  *     * Master Data -> Company Info, Tax ID, Distributors, Departments,
  *                      Item Master, Trash Items
- *     * Transaction -> all items
+ *     * Transaction -> Invoice, Layaway, Invoice Refund, Layaway Refund
+ *                      (Collect Invoice/Layaway Amount are admin-only)
  *
  * Any other (unknown) role falls back to the restricted Employee view.
  * 'all' keeps every child item of that group.
  */
 const EMPLOYEE_MENU: Partial<Record<string, string[] | "all">> = {
   Home: "all",
-  Transaction: "all",
+  Transaction: [
+    "Invoice",
+    "Layaway",
+    "Invoice Refund",
+    "Layaway Refund",
+  ],
   "Master Data": [
     "Company Info",
     "Tax ID",
