@@ -60,12 +60,14 @@ import {
 import ColumnFilterInput from '@/app/components/react-tables/shared/ColumnFilterInput'
 import { applyColumnFilters, type ColumnFilterValue } from '@/app/components/react-tables/shared/columnFilterUtils'
 import { dateSortingFn } from '@/app/components/react-tables/shared/sortingFns'
+import { ALIGN_HEADER_JUSTIFY, ALIGN_TEXT, type ColumnAlign } from '@/app/components/react-tables/shared/columnMeta'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Label } from '@/components/ui/label'
 import { format } from 'date-fns'
 
 // ---------- helpers ----------
+
 const formatDate = (value?: string): string => {
   if (!value) return '-'
   const d = new Date(value)
@@ -104,6 +106,10 @@ const MASTER_ACCESSORS: Record<string, string> = {
 }
 
 const FILTERABLE_COLUMNS = ['customerName', 'phone', 'paymentType', 'paidAmount', 'refundAmount', 'pendingAmount', 'totalAmount']
+
+// Columns whose funnel filter is a typable text search instead of the
+// auto-detected select list / numeric range.
+const TEXT_SEARCH_FILTER_COLUMNS = ['customerName', 'phone']
 
 const columnHelper = createColumnHelper<LayawayListResponseItem>()
 
@@ -259,6 +265,7 @@ export default function LayawayDatatable() {
           />
         ),
         size: 40,
+        meta: { align: 'center', headerClass: 'px-2', cellClass: 'px-2' },
       }),
       columnHelper.display({
         id: 'expander',
@@ -274,7 +281,8 @@ export default function LayawayDatatable() {
           </button>
         ),
         enableSorting: false,
-        size: 40,
+        size: 44,
+        meta: { align: 'center', headerClass: 'px-2', cellClass: 'px-2' },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.tbim_InvoiceIdRad, {
         id: 'transactionId',
@@ -282,27 +290,37 @@ export default function LayawayDatatable() {
         cell: ({ row }) => (
           <span className='font-semibold text-primary'>{row.original.layawayMasterDto.tbim_InvoiceIdRad || '-'}</span>
         ),
+        size: 110,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4 whitespace-nowrap' },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.tbim_Name, {
         id: 'customerName',
         header: 'Customer Name',
         cell: ({ row }) => <p className='text-sm'>{row.original.layawayMasterDto.tbim_Name || '-'}</p>,
+        size: 200,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4' },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.tbim_InvDate, {
         id: 'invoiceDate',
         header: 'Date',
         sortingFn: dateSortingFn,
         cell: ({ row }) => <p className='text-sm'>{formatDate(row.original.layawayMasterDto.tbim_InvDate)}</p>,
+        size: 100,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4 whitespace-nowrap' },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.tbim_Total, {
         id: 'totalAmount',
         header: 'Total Amount',
         cell: ({ row }) => <p className='text-sm font-semibold'>${formatMoney(row.original.layawayMasterDto.tbim_Total)}</p>,
+        size: 140,
+        meta: { align: 'right', headerClass: 'px-4', cellClass: 'px-4 tabular-nums' },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.tbim_Phone, {
         id: 'phone',
         header: 'Phone No',
         cell: ({ row }) => <p className='text-sm'>{row.original.layawayMasterDto.tbim_Phone || '-'}</p>,
+        size: 130,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4 whitespace-nowrap', minWidth: 120 },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.paymentMethodName || PAY_LABEL[row.layawayMasterDto.tbim_PayInfo] || '', {
         id: 'paymentType',
@@ -314,26 +332,36 @@ export default function LayawayDatatable() {
               '-'}
           </p>
         ),
+        size: 130,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4' },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.tbim_PaidAmt, {
         id: 'paidAmount',
         header: 'Paid Amount',
         cell: ({ row }) => <p className='text-sm'>${formatMoney(row.original.layawayMasterDto.tbim_PaidAmt)}</p>,
+        size: 120,
+        meta: { align: 'right', headerClass: 'px-4', cellClass: 'px-4 tabular-nums' },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.refundAmount, {
         id: 'refundAmount',
         header: 'Refund Amount',
         cell: ({ row }) => <p className='text-sm'>${formatMoney(row.original.layawayMasterDto.refundAmount)}</p>,
+        size: 130,
+        meta: { align: 'right', headerClass: 'px-4', cellClass: 'px-4 tabular-nums' },
       }),
       columnHelper.accessor((row) => row.layawayMasterDto.pendingAmount, {
         id: 'pendingAmount',
         header: 'Pending Amount',
         cell: ({ row }) => <p className='text-sm font-semibold text-warning'>${formatMoney(row.original.layawayMasterDto.pendingAmount)}</p>,
+        size: 140,
+        meta: { align: 'right', headerClass: 'px-4', cellClass: 'px-4 tabular-nums' },
       }),
       columnHelper.display({
         id: 'actions',
         enableSorting: false,
         header: 'Actions',
+        size: 80,
+        meta: { align: 'center', headerClass: 'px-4', cellClass: 'px-4' },
         cell: ({ row }) => {
           const invId = row.original.layawayMasterDto.id
           return (
@@ -463,12 +491,19 @@ export default function LayawayDatatable() {
     return map
   }, [tableData])
 
-  // Apply column filters
+  // Apply column filters — rows are nested (row.layawayMasterDto), so map each
+  // column id to its DTO field via MASTER_ACCESSORS instead of a flat lookup.
   const filteredData = useMemo(
     () => applyColumnFilters(
-      tableData as unknown as Record<string, unknown>[],
+      tableData,
       columnFilters,
-    ) as unknown as LayawayListResponseItem[],
+      (row, columnKey) => {
+        const path = MASTER_ACCESSORS[columnKey]
+        return path !== undefined
+          ? (row.layawayMasterDto as unknown as Record<string, unknown>)[path] as string | number | undefined
+          : undefined
+      },
+    ),
     [tableData, columnFilters],
   )
 
@@ -758,7 +793,7 @@ export default function LayawayDatatable() {
 
         {/* ---- Table ---- */}
         <div className='overflow-x-auto'>
-          <div className='border rounded-md border-ld'>
+          <div className='border rounded-md border-ld overflow-x-auto'>
             <div>
               <table className='min-w-full w-full'>
                 <thead>
@@ -769,24 +804,31 @@ export default function LayawayDatatable() {
                         const colData = colId && FILTERABLE_COLUMNS.includes(colId)
                           ? (filterDataMap[colId] ?? [])
                           : []
+                        const colMeta = header.column.columnDef.meta
+                        const align: ColumnAlign = colMeta?.align ?? 'left'
                         return (
-                          <th key={header.id} className='h-12 px-4 border-b border-ld text-left align-middle'>
+                          <th
+                            key={header.id}
+                            className={`h-12 border-b border-ld align-middle ${colMeta?.headerClass ?? 'px-4'} ${ALIGN_TEXT[align]}`}
+                            style={{ width: header.getSize(), minWidth: colMeta?.minWidth }}
+                          >
                             {header.isPlaceholder ? null : (
-                              <div className='inline-flex items-center gap-0.5'>
+                              <div className={`flex w-full items-center gap-0.5 ${ALIGN_HEADER_JUSTIFY[align]}`}>
                                 {header.column.getCanSort() ? (
                                   <button type='button' onClick={header.column.getToggleSortingHandler()}
-                                    className='inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-gray-400 hover:text-foreground dark:hover:text-white cursor-pointer select-none'>
+                                    className='inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-gray-400 hover:text-foreground dark:hover:text-white cursor-pointer select-none'>
                                     {flexRender(header.column.columnDef.header, header.getContext())}
                                     <Icon icon='solar:transfer-vertical-line-duotone' width={14} height={14} className='shrink-0' />
                                   </button>
                                 ) : (
-                                  <span className='inline-flex items-center text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-gray-400'>
+                                  <span className='inline-flex items-center whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-gray-400'>
                                     {flexRender(header.column.columnDef.header, header.getContext())}
                                   </span>
                                 )}
                                 {FILTERABLE_COLUMNS.includes(colId) && (
                                   <ColumnFilterInput
                                     columnData={colData as (string | number | undefined)[]}
+                                    filterType={TEXT_SEARCH_FILTER_COLUMNS.includes(colId) ? 'text' : undefined}
                                     filterValue={columnFilters[colId] || undefined}
                                     onFilterChange={(value) => handleColumnFilterChange(colId, value)}
                                     columnName={String(header.column.columnDef.header || colId)}
@@ -927,11 +969,17 @@ function FragmentRow({ row, index }: { row: any; index: number }) {
             : 'hover:bg-lightprimary'
         }`}
       >
-        {row.getVisibleCells().map((cell: any) => (
-          <td key={cell.id} className='px-4 py-2 text-left'>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </td>
-        ))}
+        {row.getVisibleCells().map((cell: any) => {
+          const cellMeta = cell.column.columnDef.meta
+          return (
+            <td
+              key={cell.id}
+              className={`py-2 ${cellMeta?.cellClass ?? 'px-4'} ${ALIGN_TEXT[(cellMeta?.align ?? 'left') as ColumnAlign]}`}
+            >
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </td>
+          )
+        })}
       </AnimatedTableRow>
       {row.getIsExpanded() && (
         <tr className='bg-lightprimary/10'>

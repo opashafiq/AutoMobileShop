@@ -51,6 +51,7 @@ import {
 import ColumnFilterInput from '@/app/components/react-tables/shared/ColumnFilterInput'
 import { applyColumnFilters, type ColumnFilterValue } from '@/app/components/react-tables/shared/columnFilterUtils'
 import { dateSortingFn } from '@/app/components/react-tables/shared/sortingFns'
+import { ALIGN_HEADER_JUSTIFY, ALIGN_TEXT, type ColumnAlign } from '@/app/components/react-tables/shared/columnMeta'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Label } from '@/components/ui/label'
@@ -87,6 +88,10 @@ const MASTER_ACCESSORS: Record<string, string> = {
 }
 
 const FILTERABLE_COLUMNS = ['customerName', 'phone', 'paymentType', 'paidAmount', 'pendingAmount', 'totalAmount']
+
+// Columns whose funnel filter is a typable text search instead of the
+// auto-detected select list / numeric range.
+const TEXT_SEARCH_FILTER_COLUMNS = ['customerName', 'phone']
 
 const columnHelper = createColumnHelper<InvoiceListResponseItem>()
 
@@ -181,6 +186,7 @@ export default function InvoiceCollectDatatable() {
         ),
         enableSorting: false,
         size: 40,
+        meta: { align: 'center', headerClass: 'px-2', cellClass: 'px-2' },
       }),
       columnHelper.display({
         id: 'expander',
@@ -196,7 +202,8 @@ export default function InvoiceCollectDatatable() {
           </button>
         ),
         enableSorting: false,
-        size: 40,
+        size: 44,
+        meta: { align: 'center', headerClass: 'px-2', cellClass: 'px-2' },
       }),
       columnHelper.accessor((row) => row.invoiceMasterDto.tbim_InvoiceIdRad, {
         id: 'transactionId',
@@ -204,27 +211,37 @@ export default function InvoiceCollectDatatable() {
         cell: ({ row }) => (
           <span className='font-semibold text-primary'>{row.original.invoiceMasterDto.tbim_InvoiceIdRad || '-'}</span>
         ),
+        size: 110,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4 whitespace-nowrap' },
       }),
       columnHelper.accessor((row) => row.invoiceMasterDto.tbim_Name, {
         id: 'customerName',
         header: 'Customer Name',
         cell: ({ row }) => <p className='text-sm'>{row.original.invoiceMasterDto.tbim_Name || '-'}</p>,
+        size: 200,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4' },
       }),
       columnHelper.accessor((row) => row.invoiceMasterDto.tbim_InvDate, {
         id: 'invoiceDate',
         header: 'Date',
         sortingFn: dateSortingFn,
         cell: ({ row }) => <p className='text-sm'>{formatDate(row.original.invoiceMasterDto.tbim_InvDate)}</p>,
+        size: 100,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4 whitespace-nowrap' },
       }),
       columnHelper.accessor((row) => row.invoiceMasterDto.tbim_Total, {
         id: 'totalAmount',
         header: 'Total Amount',
         cell: ({ row }) => <p className='text-sm font-semibold'>${formatMoney(row.original.invoiceMasterDto.tbim_Total)}</p>,
+        size: 140,
+        meta: { align: 'right', headerClass: 'px-4', cellClass: 'px-4 tabular-nums' },
       }),
       columnHelper.accessor((row) => row.invoiceMasterDto.tbim_Phone, {
         id: 'phone',
         header: 'Phone No',
         cell: ({ row }) => <p className='text-sm'>{row.original.invoiceMasterDto.tbim_Phone || '-'}</p>,
+        size: 130,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4 whitespace-nowrap', minWidth: 120 },
       }),
       columnHelper.accessor((row) => row.invoiceMasterDto.paymentMethodName || PAY_LABEL[row.invoiceMasterDto.tbim_PayInfo] || '', {
         id: 'paymentType',
@@ -236,20 +253,28 @@ export default function InvoiceCollectDatatable() {
               '-'}
           </p>
         ),
+        size: 130,
+        meta: { align: 'left', headerClass: 'px-4', cellClass: 'px-4' },
       }),
       columnHelper.accessor((row) => row.invoiceMasterDto.tbim_PaidAmt, {
         id: 'paidAmount',
         header: 'Paid Amount',
         cell: ({ row }) => <p className='text-sm'>${formatMoney(row.original.invoiceMasterDto.tbim_PaidAmt)}</p>,
+        size: 120,
+        meta: { align: 'right', headerClass: 'px-4', cellClass: 'px-4 tabular-nums' },
       }),
       columnHelper.accessor((row) => row.invoiceMasterDto.pendingAmount, {
         id: 'pendingAmount',
         header: 'Pending Amount',
         cell: ({ row }) => <p className='text-sm font-semibold text-warning'>${formatMoney(row.original.invoiceMasterDto.pendingAmount)}</p>,
+        size: 140,
+        meta: { align: 'right', headerClass: 'px-4', cellClass: 'px-4 tabular-nums' },
       }),
       columnHelper.display({
         id: 'actions',
         header: 'Actions',
+        size: 110,
+        meta: { align: 'center', headerClass: 'px-4', cellClass: 'px-4' },
         cell: ({ row }) => {
           const invId = row.original.invoiceMasterDto.id
           return (
@@ -323,11 +348,19 @@ export default function InvoiceCollectDatatable() {
     return map
   }, [tableData])
 
+  // Apply column filters — rows are nested (row.invoiceMasterDto), so map each
+  // column id to its DTO field via MASTER_ACCESSORS instead of a flat lookup.
   const filteredData = useMemo(
     () => applyColumnFilters(
-      tableData as unknown as Record<string, unknown>[],
+      tableData,
       columnFilters,
-    ) as unknown as InvoiceListResponseItem[],
+      (row, columnKey) => {
+        const path = MASTER_ACCESSORS[columnKey]
+        return path !== undefined
+          ? (row.invoiceMasterDto as unknown as Record<string, unknown>)[path] as string | number | undefined
+          : undefined
+      },
+    ),
     [tableData, columnFilters],
   )
 
@@ -579,7 +612,7 @@ export default function InvoiceCollectDatatable() {
 
         {/* ---- Table ---- */}
         <div className='overflow-x-auto'>
-          <div className='border rounded-md border-ld overflow-hidden'>
+          <div className='border rounded-md border-ld overflow-x-auto'>
             <div>
               <table className='min-w-full w-full'>
                 <thead>
@@ -590,24 +623,31 @@ export default function InvoiceCollectDatatable() {
                         const colData = colId && FILTERABLE_COLUMNS.includes(colId)
                           ? (filterDataMap[colId] ?? [])
                           : []
+                        const colMeta = header.column.columnDef.meta
+                        const align: ColumnAlign = colMeta?.align ?? 'left'
                         return (
-                          <th key={header.id} className='h-12 px-4 border-b border-ld text-left align-middle'>
+                          <th
+                            key={header.id}
+                            className={`h-12 border-b border-ld align-middle ${colMeta?.headerClass ?? 'px-4'} ${ALIGN_TEXT[align]}`}
+                            style={{ width: header.getSize(), minWidth: colMeta?.minWidth }}
+                          >
                             {header.isPlaceholder ? null : (
-                              <div className='inline-flex items-center gap-0.5'>
+                              <div className={`flex w-full items-center gap-0.5 ${ALIGN_HEADER_JUSTIFY[align]}`}>
                                 {header.column.getCanSort() ? (
                                   <button type='button' onClick={header.column.getToggleSortingHandler()}
-                                    className='inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-gray-400 hover:text-foreground dark:hover:text-white cursor-pointer select-none'>
+                                    className='inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-gray-400 hover:text-foreground dark:hover:text-white cursor-pointer select-none'>
                                     {flexRender(header.column.columnDef.header, header.getContext())}
                                     <Icon icon='solar:transfer-vertical-line-duotone' width={14} height={14} className='shrink-0' />
                                   </button>
                                 ) : (
-                                  <span className='inline-flex items-center text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-gray-400'>
+                                  <span className='inline-flex items-center whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-gray-400'>
                                     {flexRender(header.column.columnDef.header, header.getContext())}
                                   </span>
                                 )}
                                 {FILTERABLE_COLUMNS.includes(colId) && (
                                   <ColumnFilterInput
                                     columnData={colData as (string | number | undefined)[]}
+                                    filterType={TEXT_SEARCH_FILTER_COLUMNS.includes(colId) ? 'text' : undefined}
                                     filterValue={columnFilters[colId] || undefined}
                                     onFilterChange={(value) => handleColumnFilterChange(colId, value)}
                                     columnName={String(header.column.columnDef.header || colId)}
@@ -723,11 +763,17 @@ function FragmentRow({ row, index }: { row: any; index: number }) {
         index={index}
         className='border-b last:border-b-0 border-ld transition-colors duration-200 hover:bg-lightprimary'
       >
-        {row.getVisibleCells().map((cell: any) => (
-          <td key={cell.id} className='px-4 py-2 text-left'>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </td>
-        ))}
+        {row.getVisibleCells().map((cell: any) => {
+          const cellMeta = cell.column.columnDef.meta
+          return (
+            <td
+              key={cell.id}
+              className={`py-2 ${cellMeta?.cellClass ?? 'px-4'} ${ALIGN_TEXT[(cellMeta?.align ?? 'left') as ColumnAlign]}`}
+            >
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </td>
+          )
+        })}
       </AnimatedTableRow>
       {row.getIsExpanded() && (
         <tr className='bg-lightprimary/10'>

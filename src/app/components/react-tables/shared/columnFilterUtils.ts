@@ -188,11 +188,16 @@ export type ColumnFilterValue = string | string[] | NumericRangeFilter | DateRan
  *
  * @param data          Rows to filter
  * @param columnFilters Map of column key -> filter value (see ColumnFilterValue)
+ * @param getCellValue  Optional accessor for a row's cell value. The default
+ *                      lookup assumes flat rows (`row[columnKey]`); datatables
+ *                      whose rows nest values under a DTO (e.g.
+ *                      `row.invoiceMasterDto.tbim_Name`) must pass one.
  * @returns Rows that satisfy every active (non-null) filter
  */
-export function applyColumnFilters<T extends Record<string, unknown>>(
+export function applyColumnFilters<T>(
   data: T[],
-  columnFilters: Record<string, ColumnFilterValue>
+  columnFilters: Record<string, ColumnFilterValue>,
+  getCellValue?: (row: T, columnKey: string) => string | number | undefined
 ): T[] {
   if (!columnFilters || Object.keys(columnFilters).length === 0) return data
 
@@ -200,7 +205,9 @@ export function applyColumnFilters<T extends Record<string, unknown>>(
     for (const [columnKey, filterValue] of Object.entries(columnFilters)) {
       if (filterValue === null) continue
 
-      const cellValue = row[columnKey] as string | number | undefined
+      const cellValue = getCellValue
+        ? getCellValue(row, columnKey)
+        : (row as Record<string, unknown>)[columnKey] as string | number | undefined
 
       if (isNumericRangeFilter(filterValue)) {
         if (!numericRangeFilter(cellValue, filterValue)) return false
